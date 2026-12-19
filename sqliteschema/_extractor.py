@@ -286,13 +286,9 @@ class SQLiteSchemaExtractor:
         self.__update_sqlite_master_db()
 
         result = self.__execute_sqlite_master(
-            "SELECT {:s} FROM {:s} WHERE {:s} AND {:s}".format(
-                "sql",
-                self._SQLITE_MASTER_TABLE_NAME,
-                "{:s} = '{:s}'".format("tbl_name", table_name),
-                "{:s} = '{:s}'".format("type", schema_type),
-            ),
+            f"SELECT sql FROM {self._SQLITE_MASTER_TABLE_NAME} WHERE tbl_name = ? AND type = ?",
             self.global_debug_query,
+            (table_name, schema_type),
         )
 
         try:
@@ -366,13 +362,9 @@ class SQLiteSchemaExtractor:
         self.__update_sqlite_master_db()
 
         result = self.__execute_sqlite_master(
-            "SELECT {:s} FROM {:s} WHERE {:s} AND {:s}".format(
-                "sql",
-                self._SQLITE_MASTER_TABLE_NAME,
-                "{:s} = '{:s}'".format("tbl_name", table_name),
-                "{:s} = '{:s}'".format("type", "index"),
-            ),
+            f"SELECT sql FROM {self._SQLITE_MASTER_TABLE_NAME} WHERE tbl_name = ? AND type = ?",
             self.global_debug_query,
+            (table_name, "index"),
         )
 
         try:
@@ -422,13 +414,15 @@ class SQLiteSchemaExtractor:
 
         return extra_list
 
-    def __execute_sqlite_master(self, query: str, is_logging: bool = True) -> sqlite3.Cursor:
+    def __execute_sqlite_master(
+        self, query: str, is_logging: bool = True, parameters: tuple[str, ...] = ()
+    ) -> sqlite3.Cursor:
         if is_logging:
             logger.debug(query)
 
         assert self.__con_sqlite_master is not None
 
-        return self.__con_sqlite_master.execute(query)
+        return self.__con_sqlite_master.execute(query, parameters)
 
     def __update_sqlite_master_db(self) -> None:
         try:
