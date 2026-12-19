@@ -283,6 +283,17 @@ class Test_SQLiteSchemaExtractor_fetch_database_schema_as_dict:
 
 
 class Test_SQLiteSchemaExtractor_fetch_table_schema:
+    def test_apostrophe_in_table_name(self):
+        con = sqlite3.connect(":memory:")
+        try:
+            con.execute('''CREATE TABLE "O'Brien" (item TEXT)''')
+            con.execute('''CREATE INDEX by_item ON "O'Brien" (item)''')
+            schema = SQLiteSchemaExtractor(con).fetch_table_schema("O'Brien")
+            assert schema.get_attr_names() == ["item"]
+            assert schema.index_list == ["item"]
+        finally:
+            con.close()
+
     def test_normal(self, database_path):
         extractor = SQLiteSchemaExtractor(database_path)
         expected = SQLiteTableSchema(
